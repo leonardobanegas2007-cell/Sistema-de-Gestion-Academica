@@ -1,169 +1,284 @@
 # Sistema Integral de Gestión Académica — Universidad Valle de Cedros (UVC)
 
-Aplicación multiplataforma en **Flutter + Dart + Cloud Firestore** para administrar carreras, estudiantes, asignaturas, secciones, matrículas y calificaciones de una institución ficticia.
+Proyecto práctico de **Programación Multiplataforma** desarrollado con **Flutter, Dart y Cloud Firestore**.
 
 ---
 
-## 1. Requisitos
+## 1. Nombre del proyecto
 
-| Herramienta | Versión sugerida |
+**Sistema Integral de Gestión Académica (SGA-UVC)**
+
+## 2. Integrantes
+
+| N.º | Nombre completo |
 |---|---|
-| Flutter SDK | 3.24 o superior (Dart 3.5+) |
-| Visual Studio Code | Con las extensiones **Flutter** y **Dart** |
-| Node.js | Para instalar Firebase CLI |
-| Firebase CLI | `npm install -g firebase-tools` |
-| FlutterFire CLI | `dart pub global activate flutterfire_cli` |
-| Navegador Chrome | Para ejecutar la versión web (recomendada) |
+| 1 | Cindy Vanessa Rivas Silva |
+| 2 | Leonardo José Banegas Hernandez |
+| 3 | Jose David Carbajal Casco |
+| 4 | Fernando José Blandón Gonzales |
 
-## 2. Puesta en marcha (paso a paso)
+## 3. Descripción general de la institución y del sistema
 
-```bash
-# 1) Abrir la carpeta del proyecto en VS Code y una terminal en la raíz.
+**Universidad Valle de Cedros (UVC)** es una institución de educación superior **ficticia**, creada para este proyecto. Su lema es *"Conocimiento que transforma"*. Su identidad visual usa el azul marino y el dorado, con un logotipo de un árbol que crece de un libro abierto. Ofrece carreras como Ingeniería en Sistemas, Administración de Empresas, Derecho y Psicología.
 
-# 2) Generar las carpetas de plataforma (web, android, windows...).
-#    No sobrescribe lib/ ni test/.
-flutter create . --project-name sga_uvc --platforms=web,android,windows
+El sistema es una aplicación para administrar los procesos académicos de la universidad: registrar estudiantes, administrar la oferta académica (carreras, asignaturas y secciones), matricular estudiantes controlando los cupos, registrar calificaciones parciales y consultar el rendimiento académico.
 
-# 3) Descargar dependencias
-flutter pub get
+Los módulos están integrados: una operación en una sección actualiza las demás colecciones relacionadas. Por ejemplo, al matricular a un estudiante se crea la matrícula, se crea su registro de calificaciones y se descuenta un cupo de la sección, todo en una transacción.
 
-# 4) Iniciar sesión en Firebase y vincular el proyecto
-firebase login
-flutterfire configure
-#    - Elija (o cree) su proyecto de Firebase.
-#    - Marque las plataformas que usarán (web, android...).
-#    - Esto REEMPLAZA lib/firebase_options.dart con su configuración.
+> Todos los datos del proyecto son **ficticios**. No se usan estudiantes ni calificaciones reales.
+
+## 4. Plataforma seleccionada
+
+**Web** (ejecutada en Google Chrome). El proyecto Firebase `sga-uvc` está configurado con FlutterFire para web, Android, Windows, iOS y macOS, y el repositorio incluye las carpetas de cada plataforma, porque el código solo usa Flutter, `firebase_core` y `cloud_firestore`. La interfaz es adaptable: en pantalla ancha muestra un menú lateral fijo y en pantalla angosta un menú desplegable.
+
+## 5. Tecnologías utilizadas
+
+| Tecnología | Uso |
+|---|---|
+| **Flutter** (Material 3) | Interfaz multiplataforma |
+| **Dart** | Lenguaje de programación |
+| **Firebase Cloud Firestore** | Base de datos NoSQL en tiempo real |
+| `firebase_core`, `cloud_firestore` | Conexión con Firebase |
+| **FlutterFire CLI** | Configuración de Firebase (`firebase_options.dart`) |
+| **Reglas de seguridad de Firestore** | Control de acceso y validación de datos |
+| **Git y GitHub** | Control de versiones y trabajo en equipo |
+| **Visual Studio Code** | Entorno de desarrollo |
+
+## 6. Descripción de los módulos implementados
+
+| Módulo / Pantalla | Descripción |
+|---|---|
+| **Dashboard académico** | 10 indicadores dinámicos con selector de período académico, actualizados en tiempo real |
+| **Carreras** | CRUD, búsqueda por nombre o código, activar o desactivar, conteo de estudiantes y asignaturas. Solo se elimina una carrera sin relaciones |
+| **Estudiantes** | CRUD, búsqueda, filtros por carrera y estado, selector dinámico de carrera. No permite cambiar la carrera si ya hay historial |
+| **Formulario de estudiantes** | Registro y edición con validaciones (correo, número de cuenta único, etc.) |
+| **Perfil académico** | Datos del estudiante, asignaturas en curso, aprobadas, reprobadas, retiradas e índice académico |
+| **Asignaturas** | CRUD, filtros por carrera, nivel y estado, consulta de secciones. Créditos y carrera se bloquean si hay matrículas históricas |
+| **Secciones** | Horarios, docente, aula, cupos, abrir y cerrar matrícula, finalizar sección, detalle con estudiantes matriculados |
+| **Proceso de matrícula** | Selección de estudiante y período, varias asignaturas a la vez, validación de cupos, duplicados y conflictos de horario |
+| **Gestión de matrículas** | Consulta de matrículas activas e históricas, filtros, retiro con confirmación y motivo |
+| **Registro de calificaciones** | Ingreso de los tres parciales por sección, cálculo automático de nota final y resultado, estadísticas de la sección |
+| **Historial académico** | Notas por período, resultados, créditos aprobados e índice académico |
+| **Reportes académicos** | Seis reportes (estudiantes por carrera, matrículas por período, ocupación, rendimiento por asignatura, índice académico e historial individual) |
+| **Herramientas** | Carga de datos de prueba y conteo de documentos de cada colección |
+
+## 7. Estructura de las seis colecciones
+
+### `carreras`
+| Campo | Tipo | Descripción |
+|---|---|---|
+| codigo | String | Código único |
+| nombre | String | Nombre de la carrera |
+| descripcion | String | Descripción general |
+| duracionAnios | Number | Duración en años |
+| activo | Boolean | Disponibilidad |
+
+### `estudiantes`
+| Campo | Tipo | Descripción |
+|---|---|---|
+| numeroCuenta | String | Número de cuenta único |
+| nombres, apellidos | String | Datos personales |
+| correo, telefono | String | Contacto |
+| carreraId | String | Referencia a `carreras` |
+| fechaIngreso | Timestamp | Fecha de ingreso |
+| activo | Boolean | Estado académico |
+| horarioPeriodos | Map | *Resumen*: horarios matriculados por período (se actualiza en la transacción) |
+| asignaturasAprobadas | Array | *Resumen*: asignaturas aprobadas definitivamente |
+
+### `asignaturas`
+| Campo | Tipo | Descripción |
+|---|---|---|
+| codigo | String | Código único |
+| nombre, descripcion | String | Datos de la asignatura |
+| creditos | Integer | Créditos académicos |
+| carreraId | String | Referencia a `carreras` |
+| nivel | Integer | Nivel del plan de estudios |
+| activo | Boolean | Estado |
+
+### `secciones`
+| Campo | Tipo | Descripción |
+|---|---|---|
+| codigo | String | Código único |
+| asignaturaId | String | Referencia a `asignaturas` |
+| docente | String | Docente asignado |
+| periodo | String | Por ejemplo `III-2026` |
+| dias | Array de String | Días de clase |
+| horaInicio, horaFin | String | Formato `HH:mm` |
+| aula | String | Aula o laboratorio |
+| cupoMaximo | Integer | De 1 a 50 |
+| cupoDisponible | Integer | Entre 0 y el máximo |
+| estado | String | `abierta`, `cerrada` o `finalizada` |
+
+### `matriculas`
+El id del documento es determinista: `{estudianteId}_{asignaturaId}_{periodo}`.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| estudianteId | String | Referencia a `estudiantes` |
+| seccionId | String | Referencia a `secciones` |
+| asignaturaId | String | Referencia a `asignaturas` |
+| periodo | String | Período académico |
+| fechaMatricula | Timestamp | Fecha y hora del registro |
+| fechaRetiro | Timestamp / null | Fecha de retiro |
+| estado | String | `matriculada`, `retirada` o `finalizada` |
+| observaciones | String | Información adicional o motivo de retiro |
+
+### `calificaciones`
+El id del documento es el mismo id de la matrícula (relación uno a uno).
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| matriculaId | String | Referencia a `matriculas` |
+| estudianteId, seccionId | String | Referencias de apoyo |
+| parcial1 | Number / null | De 0 a 30 |
+| parcial2 | Number / null | De 0 a 30 |
+| parcial3 | Number / null | De 0 a 40 |
+| notaFinal | Number / null | Suma de los tres parciales, cuando están completos |
+| resultado | String | `pendiente`, `aprobado` o `reprobado` |
+| fechaActualizacion | Timestamp | Última modificación |
+| observaciones | String | Observaciones |
+
+`null` significa parcial pendiente; un `0` es una nota registrada.
+
+## 8. Diagrama de relaciones entre colecciones
+
+```mermaid
+erDiagram
+    CARRERAS ||--o{ ESTUDIANTES : "carreraId"
+    CARRERAS ||--o{ ASIGNATURAS : "carreraId"
+    ASIGNATURAS ||--o{ SECCIONES : "asignaturaId"
+    ESTUDIANTES ||--o{ MATRICULAS : "estudianteId"
+    SECCIONES ||--o{ MATRICULAS : "seccionId"
+    MATRICULAS ||--|| CALIFICACIONES : "matriculaId"
 ```
 
-5. En la **consola de Firebase** → *Firestore Database* → **Crear base de datos** (modo producción, cualquier región).
-6. Publicar las reglas de seguridad:
-   - Opción A: copie el contenido de `firestore.rules` en *Firestore → Reglas* y pulse **Publicar**.
-   - Opción B (CLI): `firebase init firestore` (acepte usar el `firestore.rules` existente) y luego `firebase deploy --only firestore:rules`.
-7. Ejecutar:
+| Relación | Tipo | Campo de referencia |
+|---|---|---|
+| Carreras – Estudiantes | Uno a muchos | `carreraId` |
+| Carreras – Asignaturas | Uno a muchos | `carreraId` |
+| Asignaturas – Secciones | Uno a muchos | `asignaturaId` |
+| Estudiantes – Matrículas | Uno a muchos | `estudianteId` |
+| Secciones – Matrículas | Uno a muchos | `seccionId` |
+| Matrículas – Calificaciones | Uno a uno | `matriculaId` (mismo id del documento) |
 
-```bash
-flutter run -d chrome
+Los formularios usan selectores dinámicos alimentados desde Firestore; nunca se escriben los identificadores a mano.
+
+## 9. Proceso de matrícula académica
+
+Se ejecuta con una transacción de Firestore (`runTransaction`) en `MatriculasService.matricular`. Todas las verificaciones se hacen **dentro** de la transacción:
+
+1. Se lee al estudiante y se verifica que esté **activo**.
+2. Se lee su carrera y se verifica que esté **activa**.
+3. Por cada sección elegida se verifica que:
+   - pertenezca al período seleccionado,
+   - esté **abierta** y tenga **cupo disponible**,
+   - su asignatura esté activa y **pertenezca a la carrera del estudiante**,
+   - la asignatura **no haya sido aprobada** antes,
+   - **no exista ya** una matrícula con el id `{estudiante}_{asignatura}_{período}` (impide duplicados y volver a matricular una asignatura retirada en el mismo período).
+4. Se valida que **no haya conflictos de horario** con las matrículas existentes del período ni entre las secciones elegidas en la misma operación. Dos horarios consecutivos (10:00–11:00 y 11:00–12:00) no son conflicto.
+5. Si todo es válido, se escribe en conjunto:
+   - el documento en `matriculas`,
+   - el documento inicial en `calificaciones` con los tres parciales pendientes,
+   - el descuento de 1 en `cupoDisponible` de la sección,
+   - la actualización del resumen de horarios del estudiante.
+
+Si algo falla, **no se guarda nada**: no puede existir una matrícula sin su cupo descontado ni sin su registro de calificaciones.
+
+**Retiro:** otra transacción (`retirar`) verifica que la matrícula esté activa, que la sección no esté finalizada y que no haya notas parciales. Pide confirmación y motivo, marca la matrícula como `retirada` con su fecha, y devuelve el cupo a la sección. El historial se conserva.
+
+## 10. Proceso de registro de calificaciones
+
+Se ejecuta en `CalificacionesService.registrar` mediante una transacción:
+
+1. El usuario selecciona **período → asignatura → sección** y ve la lista de estudiantes matriculados, leída desde Firestore.
+2. Escribe las notas de los parciales: **P1 (máx. 30)**, **P2 (máx. 30)** y **P3 (máx. 40)**. Un parcial vacío queda **pendiente**; un `0` es una nota registrada.
+3. Se valida el rango (no negativos ni mayores al máximo).
+4. Dentro de la transacción se comprueba que la **matrícula no esté retirada ni finalizada** y que la **sección no esté finalizada**.
+5. La **nota final** y el **resultado** se calculan automáticamente; el usuario no puede escribirlos:
+   - Nota final = Parcial 1 + Parcial 2 + Parcial 3 (solo con los tres parciales).
+   - **Aprobado** si es ≥ 70, **reprobado** si es < 70 y **pendiente** si falta algún parcial.
+6. Se guarda en `calificaciones`, cuyo id es el de la matrícula, por lo que nunca hay duplicados.
+
+La pantalla muestra además el promedio de la sección y el porcentaje de aprobación. Los resultados de secciones sin finalizar se identifican como **provisionales**.
+
+**Finalización de sección:** solo una sección *cerrada* con los tres parciales de todos los matriculados puede finalizarse. Una transacción pasa las matrículas a `finalizada`, la sección a `finalizada` y bloquea las modificaciones de notas.
+
+**Ejemplo:** 25 + 28 + 35 = **88** → Aprobado.
+
+## 11. Cálculo del índice académico
+
+```
+Índice académico = Σ (nota final × créditos) / Σ créditos cursados y finalizados
 ```
 
-8. En la app vaya a **Herramientas → Cargar datos de prueba**. Esto crea todos los datos mínimos de la sección 15 de forma coherente.
+- Se incluyen las matrículas **finalizadas**, aprobadas y reprobadas.
+- **No** se incluyen las asignaturas retiradas ni las pendientes o en curso.
+- Si una asignatura se cursó más de una vez, **cada intento finalizado cuenta** en el índice, pero sus créditos aprobados no se cuentan más de una vez.
+- Se muestra con **dos decimales**. Sin datos suficientes se muestra 0.00.
 
-> Si `flutter pub get` reporta conflicto de versiones, ejecute
-> `flutter pub add firebase_core cloud_firestore` para tomar las versiones compatibles con su SDK.
+**Ejemplo:**
 
-## 3. Estructura del código
+| Asignatura | Nota final | Créditos | Nota × Créditos |
+|---|---|---|---|
+| Programación I | 90 | 4 | 360 |
+| Matemáticas | 80 | 3 | 240 |
+| Bases de Datos | 85 | 4 | 340 |
+| Inglés | 65 | 2 | 130 |
+| **Total** | | **13** | **1070** |
+
+Índice académico = 1070 / 13 = **82.31 %**
+
+## 12. Instrucciones para configurar y ejecutar el proyecto
+
+### Requisitos
+- Flutter SDK 3.24 o superior
+- Visual Studio Code con las extensiones Flutter y Dart
+- Node.js y Firebase CLI: `npm install -g firebase-tools`
+- FlutterFire CLI: `dart pub global activate flutterfire_cli`
+- Google Chrome
+
+### Pasos
+
+1. **Clonar el repositorio**
+   ```bash
+   git clone https://github.com/leonardobanegas2007-cell/Sistema-de-Gesti-n-Acad-mica.git
+   cd Sistema-de-Gesti-n-Acad-mica
+   ```
+2. **Descargar dependencias**
+   ```bash
+   flutter pub get
+   ```
+3. **Firebase.** El repositorio ya incluye la configuración del proyecto Firebase `sga-uvc` (`lib/firebase_options.dart`, `firebase.json` y `android/app/google-services.json`), por lo que se puede ejecutar directamente. Para usar **su propio** proyecto de Firebase:
+   1. Crear el proyecto en https://console.firebase.google.com (*Agregar proyecto*).
+   2. Crear Firestore: *Compilación → Firestore Database → Crear base de datos* (modo producción).
+   3. Reconectar la app:
+      ```bash
+      firebase login
+      flutterfire configure
+      ```
+      Seleccione su proyecto y las plataformas. Esto reemplaza `lib/firebase_options.dart`.
+4. **Publicar las reglas de seguridad:** copiar el contenido de `firestore.rules` en la pestaña *Reglas* de Firestore y pulsar **Publicar** (o `firebase deploy --only firestore:rules`). Las reglas dan acceso temporal con fecha de vencimiento (función `vigente()`, hasta el 31/01/2027);
+5. **Ejecutar**
+   ```bash
+   flutter run -d chrome
+   ```
+6. **Cargar los datos de prueba:** en la aplicación, menú **Herramientas → Cargar datos de prueba**. Las colecciones se crean automáticamente al guardar el primer documento.
+7. **Pruebas unitarias** (cálculos, horarios y validaciones)
+   ```bash
+   flutter test
+   ```
+
+### Estructura del código
 
 ```
 lib/
-├── main.dart                     Arranque, tema, localización (es)
-├── firebase_options.dart         Lo genera flutterfire configure
-├── models/                       Modelos (fromDoc / toMap)
-│   ├── carrera.dart  estudiante.dart  asignatura.dart
-│   ├── seccion.dart  matricula.dart   calificacion.dart
-│   ├── historial_academico.dart      Vista matrícula + notas + sección + asignatura
-│   ├── datos_academicos.dart         Indicadores y reportes calculados
-│   └── conversion.dart               Lectura segura de campos
-├── services/                     TODA la lógica de Firestore
-│   ├── carreras_service.dart  estudiantes_service.dart  asignaturas_service.dart
-│   ├── secciones_service.dart        CRUD + abrir/cerrar + FINALIZAR (transacción)
-│   ├── matriculas_service.dart       MATRICULAR y RETIRAR (transacciones)
-│   ├── calificaciones_service.dart   REGISTRAR NOTAS (transacción)
-│   ├── reportes_service.dart         Streams combinados (dashboard, historial)
-│   └── datos_prueba_service.dart     Datos ficticios / borrado
-├── screens/                      Pantallas (13 + formularios)
-├── widgets/                      Componentes reutilizables
-└── utils/                        Validaciones, cálculos, horarios, formatos, UI
-test/widget_test.dart             Pruebas de cálculos, horarios y validaciones
-firestore.rules                   Reglas de seguridad con vencimiento
+├── main.dart
+├── firebase_options.dart
+├── models/      carrera, estudiante, asignatura, seccion, matricula, calificacion, ...
+├── services/    toda la lógica de Firestore (CRUD, transacciones, reportes)
+├── screens/     pantallas de la aplicación
+├── widgets/     componentes reutilizables
+└── utils/       validaciones, cálculos académicos, horarios, formatos
 ```
 
-## 4. Pantallas
 
-| N.º | Pantalla | Archivo |
-|---|---|---|
-| 1 | Dashboard académico (selector de período, 10 indicadores en tiempo real) | `dashboard_screen.dart` |
-| 2 | Gestión de carreras (+ formulario en diálogo, conteo de estudiantes/asignaturas) | `carreras_screen.dart` |
-| 3 | Gestión de estudiantes (búsqueda, filtros por carrera y estado) | `estudiantes_screen.dart` |
-| 4 | Formulario de estudiantes | `estudiante_form_screen.dart` |
-| 5 | Perfil académico | `perfil_academico_screen.dart` |
-| 6 | Gestión de asignaturas (+ diálogo, ver secciones) | `asignaturas_screen.dart` |
-| 7 | Gestión de secciones | `secciones_screen.dart` |
-| 7a | Formulario de sección | `seccion_form_screen.dart` |
-| 7b | Detalle de sección / estudiantes matriculados | `seccion_detalle_screen.dart` |
-| 8 | Proceso de matrícula | `nueva_matricula_screen.dart` |
-| 9 | Gestión de matrículas y retiros | `matriculas_screen.dart` |
-| 10 | Registro de calificaciones | `calificaciones_screen.dart` |
-| 11 | Historial académico | `historial_academico_screen.dart` |
-| 12 | Reportes académicos (6 reportes) | `reportes_screen.dart` |
-| 13 | Herramientas (datos de prueba, conteo de documentos) | `herramientas_screen.dart` |
-
-## 5. Modelo de datos y decisiones clave
-
-- **Ids deterministas de matrícula**: `{estudianteId}_{asignaturaId}_{periodo}`. Dentro de la transacción se lee ese documento; si existe, se rechaza (impide duplicados y la re-matrícula de una retirada en el mismo período). Una reprobada sí se puede matricular en otro período porque cambia el id.
-- **Calificaciones**: el id del documento es el id de la matrícula → máximo un registro por matrícula. `null` = pendiente, `0` = nota registrada.
-- **Resumen en el estudiante** (permitido por la sección 7):
-  - `horarioPeriodos`: `{ periodo: { matriculaId: {días, horas, asignatura...} } }`. Se actualiza en la misma transacción de matrícula/retiro, así dos matrículas simultáneas del mismo estudiante no pueden chocar de horario.
-  - `asignaturasAprobadas`: se actualiza al finalizar la sección; impide matricular asignaturas aprobadas definitivamente.
-
-## 6. Procesos con transacciones (`runTransaction`)
-
-| Proceso | Método | Colecciones |
-|---|---|---|
-| 1. Matrícula | `MatriculasService.matricular` | estudiantes, carreras, asignaturas, secciones, matriculas, calificaciones |
-| 2. Retiro | `MatriculasService.retirar` | matriculas, secciones, calificaciones, estudiantes |
-| 3. Registro de notas | `CalificacionesService.registrar` | matriculas, secciones, calificaciones |
-| 4. Finalización | `SeccionesService.finalizar` | secciones, matriculas, calificaciones, estudiantes |
-| 5. Historial | `ReportesService.streamHistorial` | las seis colecciones (consulta) |
-
-Todas las verificaciones críticas (estado, cupo, existencia, duplicados, horario, notas) se hacen **dentro** de la transacción, leyendo primero y escribiendo después. Como el SDK cliente no permite consultas dentro de una transacción, la finalización consulta antes los ids de las matrículas y dentro de la transacción vuelve a leer cada documento y compara el número de cupos ocupados para detectar cambios.
-
-## 7. Datos de prueba (Herramientas)
-
-| Requisito | Cargado |
-|---|---|
-| Carreras | 5 (1 inactiva: Arquitectura) |
-| Estudiantes | 22 (2 inactivos) |
-| Asignaturas | 14 |
-| Secciones | 11 |
-| Matrículas / calificaciones | 46 / 46 |
-| Períodos | II-2026 y III-2026 |
-| Sección abierta sin cupos | BD-0700-III26 (3/3) |
-| Sección cerrada | PMP-0700-III26 (tiene notas pendientes para demostrar el bloqueo de finalización) |
-| Secciones finalizadas | 3 (II-2026) |
-| Matrículas retiradas | 3 |
-| Finalizadas aprobadas / reprobadas | 10 / 4 |
-| Pendientes en matrículas activas | más de 25 |
-
-### Guion sugerido para la demostración
-1. Dashboard: cambie el período y observe los indicadores.
-2. Nueva matrícula: estudiante *Valeria Pineda* → III-2026. Verá Bases de Datos sin cupos, asignaturas ya matriculadas bloqueadas y conflictos de horario marcados.
-3. Matrículas: retire una matrícula sin notas (pide motivo) y vea el cupo liberado. Intente retirar una con notas → se rechaza.
-4. Calificaciones: III-2026 → Programación Multiplataforma → complete P3 de los pendientes → **Finalizar**.
-5. Intente modificar notas de una sección finalizada → bloqueado.
-6. Historial: *Andrea Castellanos* (índice con varias asignaturas finalizadas).
-7. Reportes: alterne "Solo resultados definitivos".
-
-## 8. Pruebas
-
-```bash
-flutter test
-```
-Incluye los ejemplos oficiales de los lineamientos (nota 88, índice 82.31 %, conflicto 10:00–11:00 vs 10:30–11:30, horarios consecutivos).
-
-## 9. Git y GitHub
-
-```bash
-git init
-git add .
-git commit -m "Sistema Integral de Gestión Académica - versión inicial"
-git branch -M main
-git remote add origin https://github.com/USUARIO/sga_uvc.git
-git push -u origin main
-```
-Recomendación de trabajo en equipo: una rama por módulo (`feature/matriculas`, `feature/reportes`...) y Pull Requests hacia `main`.
-
-## 10. Seguridad
-
-- Las reglas solo abren las seis colecciones y **vencen el 31/01/2027** (función `vigente()`); ajuste la fecha a su calendario de evaluación y desactívelas al terminar (`allow read, write: if false;`).
-- Validan tipos, rangos de notas (0–30/30/40), cupos (1–50, disponible entre 0 y el máximo), estados permitidos, que una sección finalizada no se modifique y que una matrícula solo cambie desde `matriculada` sin alterar sus referencias.
-- No suba cuentas de servicio ni claves administrativas. Todos los datos son ficticios.
-- Las validaciones de Flutter **no sustituyen** a las reglas; para producción se requeriría Firebase Authentication y roles.
