@@ -4,7 +4,7 @@ rules_version = '2';
 //
 // - Solo se permite acceso a las seis colecciones del proyecto.
 // - El acceso sin autenticación es TEMPORAL y vence en la fecha indicada en
-//   vigente(). Al terminar la evaluación cambie la fecha o reemplace todo por
+//   vigente(). 
 //   "allow read, write: if false;".
 // - Se validan tipos, rangos y estados para que un cliente no pueda guardar
 //   datos inconsistentes aunque omita las validaciones de Flutter.
